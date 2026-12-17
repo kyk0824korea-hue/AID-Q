@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AID-Q 대시보드 · 스마트 지혈대 실시간 현황</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23C84338'/%3E%3Ccircle cx='46' cy='45' r='23' fill='none' stroke='%23fff' stroke-width='11'/%3E%3Crect x='36.5' y='41.8' width='19' height='6.4' fill='%23fff'/%3E%3Crect x='42.8' y='35.5' width='6.4' height='19' fill='%23fff'/%3E%3Cg transform='rotate(45 67 67)'%3E%3Crect x='50' y='60.5' width='34' height='13' fill='%23111'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root{
+    --red:#E5322D; --red-d:#B8231F; --red-bg:rgba(229,50,45,.14);
+    --warn:#F2A93B; --warn-bg:rgba(242,169,59,.14);
+    --ok:#36C275; --ok-bg:rgba(54,194,117,.12);
+    --bg:#0F1114; --panel:#181B20; --panel2:#20242A; --line:#2C3138;
+    --text:#F1F2F4; --muted:#9AA0A8;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.45}
+  button{font:inherit;cursor:pointer;border:0;border-radius:8px;color:inherit}
+  .num{font-variant-numeric:tabular-nums}
+
+  header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 24px;background:#0A0C0E;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+  .brand svg{width:40px;height:40px;flex:none}
+  .brand b{font-size:18px;letter-spacing:.3px}
+  .brand small{display:block;color:var(--muted);font-size:12px}
+  .clock{font-size:13px;color:var(--muted)}
+  .clock strong{color:var(--text);font-size:16px;margin-left:6px}
+  .hbtn{background:var(--panel2);border:1px solid var(--line);padding:8px 12px;font-size:13px}
+  .hbtn.on{background:var(--red-bg);border-color:var(--red)}
+  .hbtn.primary{background:var(--red);border-color:var(--red);font-weight:700}
+
+  nav{display:flex;gap:6px;padding:16px 24px 0}
+  nav button{background:transparent;color:var(--muted);padding:9px 14px;border:1px solid var(--line)}
+  nav button.active{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+  main{padding:16px 24px 32px}
+  .tab{display:none}.tab.active{display:block}
+
+  .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+  .tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer}
+  .tile small{color:var(--muted);font-size:12px;display:block}
+  .tile strong{font-size:28px}
+  .tile.sel{outline:2px solid var(--red)}
+  .tile.danger strong{color:var(--red)} .tile.warn strong{color:var(--warn)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(3,1fr)}}
+  h2{font-size:14px;color:var(--muted);font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+
+  .cards{display:flex;flex-direction:column;gap:10px}
+  .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 22px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 16px}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;background:var(--lvl)}
+  .card.sel{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+  .card.done{opacity:.45}
+  .card .name{font-weight:700;font-size:15px}
+  .card .time{font-size:22px;font-weight:800;text-align:right;grid-row:span 2}
+  .card .time small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .card .sub{color:var(--muted);font-size:13px}
+  .card .tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .tag.danger{background:var(--red-bg);color:#FF8A86;border-color:rgba(229,50,45,.5)}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);border-color:rgba(242,169,59,.5)}
+  .tag.status{color:var(--text)}
+
+  .feed{max-height:250px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  .alert{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;background:var(--panel2);font-size:13px;border-left:4px solid var(--lvl)}
+  .alert.acked{opacity:.45}
+  .alert time{color:var(--muted)}
+  .alert button{background:transparent;border:1px solid var(--line);padding:3px 8px;font-size:12px}
+  .empty{color:var(--muted);font-size:13px;padding:8px 0}
+
+  .detail h3{margin:0;font-size:18px}
+  .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .big{font-size:38px;font-weight:800}
+  .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .kv div{background:var(--panel2);border-radius:8px;padding:8px 10px}
+  .kv small{display:block;color:var(--muted);font-size:11px}
+  .kv strong{font-size:16px}
+  .chart{background:var(--panel2);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+  .chart small{color:var(--muted);font-size:11px}
+  .chart svg{width:100%;height:70px;display:block}
+  .tl{font-size:13px;max-height:150px;overflow:auto;border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+  .tl div{display:flex;gap:10px;padding:3px 0}
+  .tl time{color:var(--red);flex:none}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .actions button{background:var(--panel2);border:1px solid var(--line);padding:8px 10px;font-size:13px}
+  .actions button.primary{background:var(--red);border-color:var(--red);font-weight:700}
+  pre{white-space:pre-wrap;background:#0B0D10;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:inherit;font-size:13px;margin:8px 0 0}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  .bar{height:6px;background:#2A2F36;border-radius:4px;width:90px;display:inline-block;vertical-align:middle;margin-right:8px;overflow:hidden}
+  .bar i{display:block;height:100%}
+  .note{color:var(--muted);font-size:12px}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:12px 24px 28px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="24" fill="#C84338"/>
+    <circle cx="46" cy="45" r="23" fill="none" stroke="#fff" stroke-width="11"/>
+    <circle cx="46" cy="45" r="23" fill="none" stroke="#C84338" stroke-width="1.2" stroke-dasharray="3.2 2.4"/>
+    <rect x="36.5" y="41.8" width="19" height="6.4" fill="#fff"/>
+    <rect x="42.8" y="35.5" width="6.4" height="19" fill="#fff"/>
+    <g transform="rotate(45 67 67)">
+      <rect x="50" y="60.5" width="34" height="13" fill="#111"/>
+      <rect x="71" y="60.5" width="2" height="13" fill="#C84338"/>
+      <rect x="76" y="60.5" width="2" height="13" fill="#C84338"/>
+    </g>
+  </symbol>
+</svg>
+
+<header>
+  <div class="brand">
+    <svg><use href="#logo"/></svg>
+    <div><b>AID-Q 대시보드</b><small>스마트 지혈대 실시간 현황 · 의무대·군의관용</small></div>
+  </div>
+  <div class="clock">현재 시각<strong class="num" id="clock">--:--:--</strong></div>
+  <button class="hbtn" id="speed">시연 60배속 OFF</button>
+  <button class="hbtn primary" id="addTq">+ 새 체결 시뮬레이션</button>
+</header>
+
+<nav>
+  <button class="active" data-tab="live">실시간 현황</button>
+  <button data-tab="ready">기기 준비태세</button>
+</nav>
+
+<main>
+  <!-- 실시간 현황 -->
+  <section class="tab active" id="tab-live">
+    <div class="tiles" id="tiles"></div>
+    <div class="grid">
+      <div>
+        <h2><span>지혈대 현황판 · 위험 순 자동 정렬</span><span class="note" id="filterNote"></span></h2>
+        <div class="cards" id="cards"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="panel">
+          <h2><span>경고 피드</span><button class="hbtn" id="ackAll" style="padding:4px 10px;font-size:12px">모두 확인</button></h2>
+          <div class="feed" id="feed"></div>
+        </div>
+        <div class="panel detail" id="detail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 기기 준비태세 -->
+  <section class="tab" id="tab-ready">
+    <div class="tiles" id="rtiles" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="panel">
+      <h2><span>부대 보유 기기</span><span class="note">CR123A 1차 리튬전지 · 소모품 카트리지 교체형</span></h2>
+      <table><thead><tr><th>기기</th><th>소속</th><th>배터리</th><th>소모품 유효기간</th><th>마지막 점검</th><th>상태</th></tr></thead><tbody id="rtable"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<footer>AID-Q 대시보드 시연판 · 화면의 모든 수치는 시뮬레이션 데이터입니다 · 경고 기준값(60·120분, 36·35℃, 압박 80%)은 임시값이며 군의관 검토가 필요합니다.</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const MIN = 60000;
+let speed = 1, simNow = Date.now(), lastReal = Date.now();
+let filter = 'all', selected = null;
+
+/* ---------- 시뮬레이션 데이터 ---------- */
+const STEPS = ['안전 확보','지혈대 감기','밴드 당기기','조임봉 돌리기','조임봉 고정','지혈 거즈·압박붕대','부목 고정','보온 및 후송 대기'];
+function mk(id, unit, site, ago, press, temp, opt={}){
+  const at = simNow - ago*MIN;
+  const u = {id, unit, site, at, press, temp, bleed:false, battery:opt.battery??90, status:opt.status||'처치 중',
+    fracture:!!opt.fracture, step:opt.step??7, warm:opt.warm??true, medic:opt.medic||'의무병', hist:[], events:[]};
+  // 과거 이력 채우기
+  for(let m=ago; m>=0; m-=Math.max(1,Math.round(ago/40))){
+    u.hist.push({t:simNow-m*MIN, press:Math.min(110,press+ (m/ago||0)*(opt.pressFrom!=null?opt.pressFrom-press:0) + (Math.random()-.5)*2), temp: temp + (m/Math.max(ago,1))*(opt.tempFrom!=null?opt.tempFrom-temp:0)});
+  }
+  const stepsDone = STEPS.slice(0, u.step+1).filter(s=>u.fracture||s!=='부목 고정');
+  stepsDone.forEach((s,i)=>u.events.push({t: at + (i-4)*30000, text: s+' 완료'}));
+  u.events.push({t: at, text:'지혈대 체결 시각 자동 기록'});
+  u.events.sort((a,b)=>a.t-b.t);
+  if (opt.status==='후송 대기') u.events.push({t: simNow-3*MIN, text:'후송 대기로 전환'});
+  return u;
+}
+let units = [
+  mk('T-03','2소대','오른다리',134,78,34.6,{fracture:true,pressFrom:100,tempFrom:36.3,status:'후송 대기',medic:'이주영 상병',battery:72}),
+  mk('T-05','1소대','왼팔',65,96,35.8,{tempFrom:36.5,battery:64}),
+  mk('T-01','2소대','왼다리',22,100,36.4,{battery:88}),
+  mk('T-07','3소대','오른팔',48,94,36.1,{battery:15,tempFrom:36.6}),
+  mk('T-02','1소대','오른다리',95,99,36.2,{fracture:true,status:'후송 대기',battery:91}),
+  mk('T-09','3소대','왼다리',8,100,36.6,{step:5,battery:90}),
+];
+units[0].bleed = true;
+units[0].events.push({t:simNow-2*MIN, text:'확인창 출혈 번짐 감지'});
+
+/* ---------- 상태 판단 ---------- */
+const elapsed = u => simNow - u.at;
+function assess(u){
+  const r=[]; const m = elapsed(u)/MIN;
+  if (u.status==='인계 완료') return {lvl:'done', reasons:r};
+  if (m>=120) r.push(['danger','체결 2시간 경과']); else if (m>=60) r.push(['warn','체결 1시간 경과']);
+  if (u.bleed) r.push(['danger','재출혈 의심']);
+  if (u.press<80) r.push(['danger','압박 저하']); else if (u.press<90) r.push(['warn','압박 약함']);
+  if (u.temp<35) r.push(['danger','저체온']); else if (u.temp<36) r.push(['warn','체온 하강']);
+  if (u.battery<20) r.push(['warn','배터리 부족']);
+  const lvl = r.some(x=>x[0]==='danger')?'danger':r.length?'warn':'ok';
+  return {lvl, reasons:r};
+}
+const RANK = {danger:0,warn:1,ok:2,done:3};
+const LVLC = {danger:'var(--red)',warn:'var(--warn)',ok:'var(--ok)',done:'#555'};
+const LVLK = {danger:'위험',warn:'주의',ok:'정상',done:'인계 완료'};
+
+/* ---------- 경고 피드 ---------- */
+let alerts = []; const seen = new Set();
+function scanAlerts(){
+  units.forEach(u=>{
+    const {reasons} = assess(u);
+    const keys = reasons.map(r=>u.id+'|'+r[1]);
+    reasons.forEach(r=>{ const k=u.id+'|'+r[1]; if(!seen.has(k)){ seen.add(k); alerts.unshift({t:simNow, id:u.id, lvl:r[0], text:r[1], acked:false}); u.events.push({t:simNow,text:'경고: '+r[1]}); } });
+    [...seen].filter(k=>k.startsWith(u.id+'|') && !keys.includes(k)).forEach(k=>seen.delete(k));
+  });
+}
+
+/* ---------- 포맷 ---------- */
+const pad = n => String(n).padStart(2,'0');
+const dur = ms => { const s=Math.max(0,Math.floor(ms/1000)); return `${pad(s/3600|0)}:${pad((s%3600)/60|0)}:${pad(s%60)}`; };
+const hm = t => { const d=new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const hms = t => { const d=new Date(t); return `${hm(t)}:${pad(d.getSeconds())}`; };
+
+/* ---------- 렌더 ---------- */
+function renderTiles(){
+  const a = units.map(u=>({u, ...assess(u)}));
+  const active = a.filter(x=>x.lvl!=='done');
+  const t = [
+    ['all','체결 중', active.length+'건',''],
+    ['danger','위험', a.filter(x=>x.lvl==='danger').length+'건','danger'],
+    ['warn','주의', a.filter(x=>x.lvl==='warn').length+'건','warn'],
+    ['wait','후송 대기', units.filter(u=>u.status==='후송 대기').length+'명',''],
+    ['done','인계 완료', units.filter(u=>u.status==='인계 완료').length+'명',''],
+  ];
+  $('#tiles').innerHTML = t.map(([k,l,v,c])=>`<div class="tile ${c} ${filter===k?'sel':''}" data-f="${k}"><small>${l}</small><strong class="num">${v}</strong></div>`).join('');
+  document.querySelectorAll('[data-f]').forEach(el=>el.onclick=()=>{ filter = filter===el.dataset.f && el.dataset.f!=='all' ? 'all' : el.dataset.f; render(); });
+}
+function visible(){
+  return units.map(u=>({u,...assess(u)})).filter(x=>{
+    if (filter==='all') return true;
+    if (filter==='wait') return x.u.status==='후송 대기';
+    if (filter==='done') return x.lvl==='done';
+    return x.lvl===filter;
+  }).sort((a,b)=> (b.u.live?1:0)-(a.u.live?1:0) || RANK[a.lvl]-RANK[b.lvl] || elapsed(b.u)-elapsed(a.u));
+}
+function renderCards(){
+  const list = visible();
+  $('#filterNote').textContent = filter==='all' ? '타일을 누르면 걸러 볼 수 있어요' : `필터: ${{danger:'위험',warn:'주의',wait:'후송 대기',done:'인계 완료'}[filter]} · 다시 누르면 해제`;
+  $('#cards').innerHTML = list.map(({u,lvl,reasons})=>`
+    <div class="card ${selected===u.id?'sel':''} ${lvl==='done'?'done':''}" style="--lvl:${LVLC[lvl]}" data-id="${u.id}">
+      <div class="name">${u.live?'<span class="tag danger" style="margin-right:6px">LIVE</span>':''}${u.id} · ${u.site} · ${u.unit}${u.fracture?' · 골절':''}</div>
+      <div class="time num" style="color:${lvl==='danger'?'var(--red)':'inherit'}"><small>체결 경과</small>${dur(elapsed(u))}</div>
+      <div class="sub num">압박 ${Math.round(u.press)}% · 체온 ${u.temp.toFixed(1)}℃ · ${u.bleed?'출혈 번짐 감지':'출혈 없음'} · 체결 ${hm(u.at)}</div>
+      <div class="tags"><span class="tag status">${u.status}</span>${reasons.map(r=>`<span class="tag ${r[0]}">${r[1]}</span>`).join('')}</div>
+    </div>`).join('') || '<div class="empty">해당하는 지혈대가 없습니다.</div>';
+  document.querySelectorAll('.card').forEach(el=>el.onclick=()=>{ selected=el.dataset.id; render(); });
+}
+function renderFeed(){
+  $('#feed').innerHTML = alerts.slice(0,40).map((a,i)=>`
+    <div class="alert ${a.acked?'acked':''}" style="--lvl:${LVLC[a.lvl]}">
+      <time class="num">${hm(a.t)}</time><span><b>${a.id}</b> ${a.text}</span>
+      ${a.acked?'<span class="note">확인됨</span>':`<button data-ack="${i}">확인</button>`}
+    </div>`).join('') || '<div class="empty">새 경고가 없습니다.</div>';
+  document.querySelectorAll('[data-ack]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); alerts[+b.dataset.ack].acked=true; renderFeed(); });
+}
+function spark(hist, key, lo, hi, lines, color){
+  const W=300,H=70; if(hist.length<2) return '';
+  const t0=hist[0].t, t1=hist.at(-1).t||t0+1;
+  const X=t=>(t-t0)/Math.max(1,t1-t0)*W, Y=v=>H-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*H;
+  const d=hist.map((p,i)=>`${i?'L':'M'}${X(p.t).toFixed(1)} ${Y(p[key]).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${lines.map(([v,c])=>`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}<path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function mist(u){
+  const done = u.events.filter(e=>e.text.endsWith('완료')).map(e=>e.text.replace(' 완료','')).join(', ');
+  const warns = u.events.filter(e=>e.text.startsWith('경고')).map(e=>`${hm(e.t)} ${e.text.replace('경고: ','')}`).join(', ')||'없음';
+  return `[M] 외상성 출혈${u.fracture?' + 골절':''}
+[I] ${u.site} 대량 출혈${u.fracture?', 골절 의심':''}
+[S] 압박 ${Math.round(u.press)}% · 체온 ${u.temp.toFixed(1)}℃ · ${u.bleed?'출혈 번짐 감지':'출혈 안정'}
+[T] ${done}
+    지혈대 체결 ${hm(u.at)} (경과 ${dur(elapsed(u))})
+경고 이력: ${warns}
+처치자: ${u.medic} (${u.unit})`;
+}
+function renderDetail(){
+  const u = units.find(x=>x.id===selected);
+  if(!u){ $('#detail').innerHTML = '<h2><span>환자 상세</span></h2><div class="empty">현황판에서 카드를 누르면 처치 기록과 센서 추이, 인계 브리핑이 여기에 나옵니다.</div>'; return; }
+  const {lvl} = assess(u);
+  $('#detail').innerHTML = `
+    <h2><span>환자 상세</span><span class="tag" style="border-color:${LVLC[lvl]};color:${LVLC[lvl]}">${LVLK[lvl]}</span></h2>
+    <div class="dhead"><div><h3>${u.id} · ${u.site} · ${u.unit}</h3><div class="note">처치자 ${u.medic} · 체결 ${hms(u.at)} · ${u.status}</div>${u.live?'<div class="note" style="color:#FF8A86">● 기기 화면과 실시간 연결됨 · 센서 값은 기기 화면 ② 상태 모니터링에서 바꿀 수 있어요</div>':''}</div>
+      <div style="text-align:right"><div class="note">체결 경과</div><div class="big num" style="color:${elapsed(u)>=120*MIN?'var(--red)':'inherit'}">${dur(elapsed(u))}</div></div></div>
+    <div class="kv num">
+      <div><small>압박</small><strong>${Math.round(u.press)}%</strong></div>
+      <div><small>체온</small><strong>${u.temp.toFixed(1)}℃</strong></div>
+      <div><small>출혈</small><strong>${u.bleed?'번짐':'없음'}</strong></div>
+      <div><small>배터리</small><strong>${u.battery}%</strong></div>
+    </div>
+    <div class="chart"><small>압박 추이 (점선: 주의 90% · 위험 80%)</small>${spark(u.hist,'press',60,110,[[90,'var(--warn)'],[80,'var(--red)']],'#E5322D')}</div>
+    <div class="chart"><small>체온 추이 (점선: 주의 36℃ · 위험 35℃)</small>${spark(u.hist,'temp',33.5,37.5,[[36,'var(--warn)'],[35,'var(--red)']],'#5AA9E6')}</div>
+    <div class="actions">
+      ${u.status==='처치 중'?'<button class="primary" data-act="wait">후송 대기로</button>':''}
+      ${u.status!=='인계 완료'?'<button class="primary" data-act="done">인계 완료</button>':''}
+      <button data-act="brief">${showBrief?'브리핑 닫기':'MIST 인계 브리핑'}</button>
+      ${u.status!=='인계 완료' && !u.live?`<button data-act="bleed">${u.bleed?'재출혈 해소(재조임)':'재출혈 시뮬레이션'}</button><button data-act="cold">체온 하강 시뮬레이션</button>`:''}
+    </div>
+    ${showBrief?`<pre>${mist(u)}</pre>`:''}
+    <div class="tl">${u.events.slice().sort((a,b)=>b.t-a.t).map(e=>`<div><time class="num">${hms(e.t)}</time><span>${e.text}</span></div>`).join('')}</div>`;
+  document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(u,b.dataset.act));
+}
+let showBrief=false;
+function act(u,a){
+  if(a==='wait'){ u.status='후송 대기'; u.events.push({t:simNow,text:'후송 대기로 전환',local:true}); }
+  if(a==='done'){ u.status='인계 완료'; u.events.push({t:simNow,text:'군의관 인계 완료',local:true}); }
+  if(a==='brief'){ showBrief=!showBrief; }
+  if(a==='bleed'){ if(u.bleed){ u.bleed=false; u.press=100; u.events.push({t:simNow,text:'조임봉 재조임, 출혈 멈춤'}); } else { u.bleed=true; u.press=76; u.events.push({t:simNow,text:'확인창 출혈 번짐 감지'}); } }
+  if(a==='cold'){ u.warm=false; u.temp=Math.min(u.temp,35.4); u.events.push({t:simNow,text:'보온 상태 불량 (시뮬레이션)'}); }
+  scanAlerts(); render();
+}
+function render(){ renderTiles(); renderCards(); renderFeed(); renderDetail(); $('#clock').textContent = hms(simNow); }
+
+
+/* ---------- 기기 화면과 연결 (같은 파일 안에서 열렸을 때) ---------- */
+function syncDevice(){
+  let P; try{ P = window.parent; if(P===window || !P.AIDQ) return; }catch(e){ return; }
+  const S = P.AIDQ(), pnow = P.now();
+  let u = units.find(x=>x.live);
+  if(!S.power || !S.tqAt){ if(u){ units = units.filter(x=>!x.live); if(selected===u.id) selected=null; } return; }
+  const off = t => simNow - (pnow - t);
+  if(!u){ u = {id:'T-00', live:true, unit:'시연 기기', medic:'의무병 (이 기기)', battery:98, status:'처치 중', warm:true, hist:[], events:[]}; units.unshift(u); selected='T-00'; }
+  if (u._tq !== S.tqAt){ u._tq = S.tqAt; u.hist = []; u.status = '처치 중'; }
+  u.site = S.site; u.fracture = !!S.fracture; u.at = off(S.tqAt);
+  u.press = S.press; u.temp = S.temp; u.bleed = S.bleed;
+  if(!u.hist.length || simNow - u.hist.at(-1).t > (speed>1?MIN:15000)) { u.hist.push({t:simNow, press:u.press, temp:u.temp}); if(u.hist.length>240) u.hist.shift(); }
+  const local = u.events.filter(e=>e.local);
+  u.events = S.log.map(l=>({t:off(l.at), text:l.text.replace('지혈대 체결 시각 자동 기록: ','지혈대 체결 시각 자동 기록 ')})).concat(local);
+}
+
+/* ---------- 시간 흐름 ---------- */
+let lastSample = simNow;
+setInterval(()=>{
+  const r=Date.now(); simNow += (r-lastReal)*speed; lastReal=r;
+  const dtMin = (simNow - lastSample)/MIN;
+  if (dtMin >= (speed>1?1:0.25)){
+    units.forEach(u=>{
+      if(u.status==='인계 완료' || u.live) return;
+      u.temp += (u.warm ? -0.004 : -0.03) * dtMin + (Math.random()-.5)*0.02;
+      u.press = Math.max(50, Math.min(105, u.press + (u.bleed? -0.4*dtMin : 0) + (Math.random()-.5)*0.8));
+      u.hist.push({t:simNow, press:u.press, temp:u.temp}); if(u.hist.length>240) u.hist.shift();
+    });
+    lastSample = simNow;
+  }
+  syncDevice(); scanAlerts(); render();
+}, 1000);
+
+$('#speed').onclick = e=>{ speed = speed===1?60:1; e.currentTarget.textContent = '시연 60배속 '+(speed>1?'ON':'OFF'); e.currentTarget.classList.toggle('on',speed>1); };
+let nextNo = 10;
+$('#addTq').onclick = ()=>{
+  const sites=['왼팔','오른팔','왼다리','오른다리'], unitsN=['1소대','2소대','3소대'];
+  const u = mk('T-'+pad(nextNo++), unitsN[Math.random()*3|0], sites[Math.random()*4|0], 0, 100, 36.6, {step:4});
+  units.push(u); selected=u.id; scanAlerts(); render();
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+b.dataset.tab));
+});
+
+/* ---------- 기기 준비태세 ---------- */
+const fleet = [
+  ['T-01','2소대',88,'2029-03','2026-12-02'],['T-02','1소대',91,'2029-03','2026-12-02'],['T-03','2소대',72,'2028-11','2026-11-18'],
+  ['T-04','2소대',95,'2029-06','2026-12-09'],['T-05','1소대',64,'2027-01','2026-11-18'],['T-06','1소대',12,'2028-08','2026-09-30'],
+  ['T-07','3소대',15,'2028-08','2026-10-14'],['T-08','3소대',97,'2029-06','2026-12-09'],['T-09','3소대',90,'2029-03','2026-12-02'],
+  ['T-11','본부',83,'2026-12','2026-08-21'],['T-12','본부',99,'2029-06','2026-12-09'],['T-13','본부',77,'2028-02','2026-11-04'],
+];
+function renderReady(){
+  const nowYm = '2026-12', soon = '2027-03';
+  const rows = fleet.map(([id,unit,bat,exp,chk])=>{
+    let st='정상', c='ok';
+    if (exp<=nowYm) {st='소모품 교체'; c='danger';}
+    else if (bat<20) {st='배터리 교체'; c='danger';}
+    else if (exp<=soon || chk<'2026-10-01') {st='점검 필요'; c='warn';}
+    return {id,unit,bat,exp,chk,st,c};
+  });
+  const n = k=>rows.filter(r=>r.c===k).length;
+  $('#rtiles').innerHTML = [['보유 기기',rows.length+'대',''],['즉시 사용 가능',n('ok')+'대',''],['점검 필요',n('warn')+'대','warn'],['교체 필요',n('danger')+'대','danger']]
+    .map(([l,v,c])=>`<div class="tile ${c}" style="cursor:default"><small>${l}</small><strong class="num">${v}</strong></div>`).join('');
+  $('#rtable').innerHTML = rows.sort((a,b)=>RANK[a.c]-RANK[b.c]).map(r=>`<tr>
+    <td><b>${r.id}</b></td><td>${r.unit}</td>
+    <td class="num"><span class="bar"><i style="width:${r.bat}%;background:${r.bat<20?'var(--red)':r.bat<50?'var(--warn)':'var(--ok)'}"></i></span>${r.bat}%</td>
+    <td class="num">${r.exp}</td><td class="num">${r.chk}</td>
+    <td><span class="tag ${r.c==='ok'?'':r.c}" ${r.c==='ok'?'style="color:var(--ok)"':''}>${r.st}</span></td></tr>`).join('');
+}
+
+/* ---------- 시작 ---------- */
+selected = 'T-03';
+syncDevice(); scanAlerts(); alerts.forEach(a=>a.t -= Math.random()*10*MIN); alerts.sort((a,b)=>b.t-a.t);
+render(); renderReady();
+</script>
+</body>
+</html>
