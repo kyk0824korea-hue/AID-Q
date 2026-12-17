@@ -345,8 +345,8 @@ function render(){
   if (!S.power){
     sc.innerHTML = `<div class="off-screen">
       <div class="note">평소에는 회로가 완전히 끊겨 있습니다.</div>
-      <button class="pin" id="pullPin">안전핀<br>뽑기</button>
-      <div class="note">핀을 뽑는 순간 바로 켜집니다.</div></div>`;
+      <button class="pin" id="pullPin">전원<br>ON</button>
+      <div class="note">버튼을 누르면 바로 켜집니다.</div></div>`;
     $('#pullPin').onclick = powerOn; return;
   }
   if (S.step === -1){
@@ -393,7 +393,7 @@ function render(){
 }
 
 function powerOn(){
-  S.power=true; S.startAt=now(); addLog('안전핀 제거 → 전원 ON');
+  S.power=true; S.startAt=now(); addLog('전원 ON');
   speak('에이드큐가 켜졌습니다. 출혈 부위를 고르세요.'); render();
 }
 function startGuide(){
