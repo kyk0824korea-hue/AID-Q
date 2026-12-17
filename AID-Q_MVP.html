@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AID-Q MVP · AI 음성 지시형 스마트 전술 지혈대</title>
+<style>
+  :root{
+    --red:#E5322D; --red-d:#B8231F; --red-l:#FF6B66; --red-bg:rgba(229,50,45,.12);
+    --bg:#111316; --panel:#1A1D22; --panel2:#22262C; --line:#2E333A;
+    --text:#F2F3F5; --muted:#9AA0A8; --ok:#36C275; --warn:#F2A93B;
+    --radius:14px;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.5;transition:filter .3s}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px}
+  input,select{font:inherit}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px}
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:#0C0E10;position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{font-weight:900;font-size:22px;letter-spacing:.5px}
+  .logo b{color:var(--red)}
+  .tag{font-size:12px;color:var(--muted)}
+  .status{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+  .chip.on{color:#fff;background:var(--red-bg);border-color:var(--red)}
+  .chip.ok{color:var(--ok);border-color:rgba(54,194,117,.5)}
+
+  nav{display:flex;gap:6px;margin:18px 0;flex-wrap:wrap}
+  nav button{background:var(--panel);color:var(--muted);padding:10px 16px;border:1px solid var(--line)}
+  nav button.active{background:var(--red);color:#fff;border-color:var(--red)}
+  .tab{display:none}.tab.active{display:block}
+
+  .grid{display:grid;grid-template-columns:420px 1fr;gap:20px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{margin:0 0 12px;font-size:15px;color:var(--muted);font-weight:600}
+  .note{font-size:12px;color:var(--muted)}
+
+  /* device */
+  .device{background:linear-gradient(160deg,#2A2E34,#16181C);border-radius:28px;padding:18px;border:2px solid #343941;box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 3px #0E1013;position:relative}
+  .device::before,.device::after{content:"";position:absolute;left:-10px;top:40%;width:10px;height:70px;background:var(--red);border-radius:6px 0 0 6px}
+  .device::after{left:auto;right:-10px;border-radius:0 6px 6px 0}
+  .dev-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .dev-name{font-weight:900;letter-spacing:1px}.dev-name b{color:var(--red)}
+  .leds{display:flex;gap:6px}.led{width:8px;height:8px;border-radius:50%;background:#3A3F46}
+  .led.g{background:var(--ok);box-shadow:0 0 8px var(--ok)}.led.r{background:var(--red);box-shadow:0 0 8px var(--red)}
+  .screen{background:#07090B;border-radius:16px;padding:18px;min-height:360px;border:1px solid #23272D;display:flex;flex-direction:column}
+  .glow{height:8px;border-radius:6px;margin:14px 30px 0;background:#2B3036;transition:.3s}
+  .glow.on{background:var(--ok);box-shadow:0 0 16px var(--ok)}
+
+  .off-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+  .pin{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--red-l),var(--red) 55%,var(--red-d));color:#fff;font-weight:800;font-size:18px;box-shadow:0 0 0 8px rgba(229,50,45,.18),0 10px 30px rgba(229,50,45,.35)}
+  .pin:active{transform:scale(.97)}
+
+  .step-no{font-size:12px;color:var(--red);font-weight:700;letter-spacing:1px}
+  .step-title{font-size:24px;font-weight:800;margin:6px 0 8px;line-height:1.3}
+  .step-desc{color:#C9CDD3;font-size:15px}
+  .progress{height:6px;background:#1E2227;border-radius:4px;overflow:hidden;margin:4px 0 14px}
+  .progress i{display:block;height:100%;background:var(--red);transition:width .3s}
+  .speaking{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:auto;padding-top:12px}
+  .wave{display:flex;gap:2px;align-items:flex-end;height:14px}
+  .wave i{width:3px;background:var(--red);height:4px;border-radius:2px}
+  .wave.on i{animation:w .8s infinite ease-in-out}
+  .wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}
+  @keyframes w{50%{height:14px}}
+
+  .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .btn{padding:12px 16px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;flex:1}
+  .btn.primary:hover{background:var(--red-d)}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:7px 11px;font-size:13px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .opt-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+  .opt{padding:8px 12px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);font-size:14px}
+  .opt.sel{background:var(--red-bg);color:#fff;border-color:var(--red)}
+
+  .toggle{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .toggle:last-child{border-bottom:0}
+  .sw{width:46px;height:26px;border-radius:999px;background:#3A3F46;position:relative;transition:.2s;flex:none}
+  .sw::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .sw.on{background:var(--red)}.sw.on::after{left:23px}
+
+  .timer{font-variant-numeric:tabular-nums;font-size:44px;font-weight:800;letter-spacing:1px}
+  .kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .kv div{background:var(--panel2);border-radius:10px;padding:12px}
+  .kv small{display:block;color:var(--muted);font-size:12px}
+  .kv strong{font-size:20px}
+
+  .log{max-height:300px;overflow:auto;font-size:13px}
+  .log div{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .log time{color:var(--red);font-variant-numeric:tabular-nums;flex:none}
+
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;margin-bottom:8px;font-size:14px}
+  .alert.red{background:var(--red-bg);border:1px solid var(--red)}
+  .alert.warn{background:rgba(242,169,59,.12);border:1px solid var(--warn)}
+  .alert.ok{background:rgba(54,194,117,.1);border:1px solid rgba(54,194,117,.5)}
+  .alert b{display:block}
+
+  label.sl{display:block;font-size:13px;color:var(--muted);margin-top:14px}
+  input[type=range]{width:100%;accent-color:var(--red)}
+  .val{float:right;color:var(--text);font-weight:700}
+
+  pre.brief{white-space:pre-wrap;background:#0B0D10;border:1px solid var(--line);border-radius:10px;padding:16px;font-family:inherit;font-size:15px;margin:0}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid var(--line);text-align:center}
+  th{color:var(--muted);font-weight:600}
+  .form-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .form-row label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+  .form-row input,.form-row select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;width:110px}
+  .big{font-size:36px;font-weight:800}
+  .pass{color:var(--ok)}.fail{color:var(--red-l)}
+
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:30px 20px}
+
+  /* stealth (무음·무광) */
+  body.stealth{filter:brightness(.55) saturate(.8)}
+  body.stealth .glow,body.stealth .led{background:#222!important;box-shadow:none!important}
+  body.stealth .screen{background:#000}
+  body.stealth .step-desc,body.stealth .step-title{color:#C24A46}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">AID<b>-Q</b></div>
+    <div class="tag">AI 음성 지시형 스마트 전술 지혈대 · MVP 시연판</div>
+  </div>
+  <div class="status">
+    <span class="chip" id="chipPower">전원 OFF · 대기전력 0W</span>
+    <span class="chip ok">CR123A · 잔량 98%</span>
+    <span class="chip" id="chipAudio">골전도</span>
+    <span class="chip" id="chipStealth">스텔스 OFF</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav>
+    <button class="active" data-tab="guide">① 처치 안내</button>
+    <button data-tab="monitor">② 상태 모니터링</button>
+    <button data-tab="brief">③ 후송 인계 브리핑</button>
+    <button data-tab="exp">④ 검증 실험</button>
+  </nav>
+
+  <!-- ① 처치 안내 -->
+  <section class="tab active" id="tab-guide">
+    <div class="grid">
+      <div>
+        <div class="device">
+          <div class="dev-top">
+            <span class="dev-name">AID<b>-Q</b></span>
+            <span class="leds"><i class="led" id="led1"></i><i class="led" id="led2"></i><i class="led" id="led3"></i></span>
+          </div>
+          <div class="screen" id="screen"></div>
+          <div class="glow" id="glow"></div>
+        </div>
+        <p class="note" style="margin-top:12px">기기 화면은 실제 모듈의 고투명 확인창·음성 출력을 흉내 낸 것입니다. 실제 기기는 화면 없이 골전도 음성만으로도 동작하도록 설계합니다.</p>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <h3>출력 설정 (무음·무광 물리 스위치)</h3>
+          <div class="toggle"><div><b>AI 음성 안내</b><div class="note">끄면 화면 텍스트와 진동만 사용</div></div><div class="sw on" id="swVoice"></div></div>
+          <div class="toggle"><div><b>출력 방식</b><div class="note">골전도: 주변 노출 최소화 / 스피커: 소음 환경</div></div>
+            <div class="opt-row" style="margin:0"><button class="opt sel" data-out="bone">골전도</button><button class="opt" data-out="speaker">스피커</button></div></div>
+          <div class="toggle"><div><b>스텔스 모드 (무음·무광)</b><div class="note">LED·야광띠 차단, 음성 끔, 화면 최소 밝기</div></div><div class="sw" id="swStealth"></div></div>
+        </div>
+        <div class="card">
+          <h3>처치 기록 (자동)</h3>
+          <div class="log" id="log"><div class="note">기기를 켜면 처치 단계와 시각이 자동으로 기록됩니다.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 모니터링 -->
+  <section class="tab" id="tab-monitor">
+    <div class="grid">
+      <div class="card">
+        <h3>지혈대 체결 경과 시간</h3>
+        <div class="timer" id="tqTimer">--:--:--</div>
+        <div class="note" id="tqAt">아직 체결 시각이 기록되지 않았습니다.</div>
+        <div class="btns">
+          <button class="btn sm" id="speedBtn">시연용 60배속: OFF</button>
+        </div>
+        <div class="kv" style="margin-top:18px">
+          <div><small>압박 정도</small><strong id="mPress">-</strong></div>
+          <div><small>체온</small><strong id="mTemp">-</strong></div>
+          <div><small>출혈 감지</small><strong id="mBleed">-</strong></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="card">
+          <h3>AI 이상 징후 경고</h3>
+          <div id="alerts"><div class="alert ok"><span>✓</span><div><b>이상 징후 없음</b>센서 값이 정상 범위입니다.</div></div></div>
+        </div>
+        <div class="card">
+          <h3>센서 시뮬레이션 (시연용)</h3>
+          <div class="note">MVP 단계에서는 실제 센서 대신 값을 직접 바꿔 경고 흐름을 보여 줍니다.</div>
+          <label class="sl">압박 정도 <span class="val" id="vPress">100%</span><input type="range" id="sPress" min="0" max="120" value="100"></label>
+          <label class="sl">심부 체온 <span class="val" id="vTemp">36.5℃</span><input type="range" id="sTemp" min="320" max="380" value="365"></label>
+          <label class="sl"><input type="checkbox" id="sBleed"> 확인창에 출혈 번짐 감지</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 인계 브리핑 -->
+  <section class="tab" id="tab-brief">
+    <div class="grid">
+      <div class="card">
+        <h3>후송 인계 브리핑 (MIST 형식 자동 생성)</h3>
+        <pre class="brief" id="briefText"></pre>
+        <div class="btns">
+          <button class="btn primary" id="readBrief">음성으로 읽기</button>
+          <button class="btn" id="copyBrief">복사</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>왜 필요한가</h3>
+        <p class="step-desc">인터뷰에서 "유성펜 글씨가 비나 땀에 번져서 나중에 확인이 안 됐다"는 말이 나왔습니다. AID-Q는 체결 시각과 처치 내용을 자동으로 기록하고, 군의관에게 넘길 때 붕대를 다시 풀지 않아도 되도록 한 번에 요약해 줍니다.</p>
+        <div class="alert warn" style="margin-top:14px"><span>!</span><div><b>시연용 프로토타입</b>이 화면의 처치 안내 문구는 MVP 흐름 설명용이며, 실제 의료 지침을 대신하지 않습니다. 실제 문구는 군의관·전문가 검토를 거쳐 확정해야 합니다.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 검증 실험 -->
+  <section class="tab" id="tab-exp">
+    <div class="card" style="margin-bottom:20px">
+      <h3>검증 실험 1 · 한 달</h3>
+      <p class="step-desc" style="margin:0">어두운 실내에 총성·폭음 오디오를 틀고, 피실험자 10명이 <b>A. 기존 개별 구급낭</b>과 <b>B. AID-Q 목업 + 음성 지시</b>로 각각 처치합니다. 처치 완료 시간과 순서 누락·오류 횟수를 잽니다.<br>
+      <b style="color:var(--red-l)">성공 기준</b>: B가 A보다 평균 처치 시간 30% 이상 단축, 그리고 10명 중 8명 이상에서 30% 이상 단축.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>측정하기</h3>
+        <div class="timer" id="swDisplay">00:00.0</div>
+        <div class="btns">
+          <button class="btn primary" id="swStart">시작</button>
+          <button class="btn" id="swReset">초기화</button>
+        </div>
+        <div class="form-row" style="margin-top:18px">
+          <label>참가자<input type="number" id="eP" min="1" value="1"></label>
+          <label>방식<select id="eM"><option value="A">A. 기존 구급낭</option><option value="B">B. AID-Q</option></select></label>
+          <label>시간(초)<input type="number" id="eT" step="0.1"></label>
+          <label>누락·오류<input type="number" id="eE" min="0" value="0"></label>
+          <button class="btn primary" id="eAdd" style="flex:none">기록</button>
+        </div>
+        <p class="note">스톱워치를 멈추면 시간 칸이 자동으로 채워집니다. 기록은 이 브라우저에 저장됩니다.</p>
+      </div>
+      <div class="card">
+        <h3>결과 요약</h3>
+        <div class="kv">
+          <div><small>A 평균</small><strong id="rA">-</strong></div>
+          <div><small>B 평균</small><strong id="rB">-</strong></div>
+          <div><small>평균 단축률</small><strong id="rR">-</strong></div>
+        </div>
+        <div class="kv" style="margin-top:10px">
+          <div><small>30%↑ 단축 인원</small><strong id="rN">-</strong></div>
+          <div><small>오류 A → B</small><strong id="rE">-</strong></div>
+          <div><small>판정</small><strong id="rV">-</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3>참가자별 기록</h3>
+      <table><thead><tr><th>참가자</th><th>A 시간</th><th>A 오류</th><th>B 시간</th><th>B 오류</th><th>단축률</th><th></th></tr></thead><tbody id="eTable"></tbody></table>
+      <div class="btns"><button class="btn sm" id="eCsv">CSV 내보내기</button><button class="btn sm ghost" id="eDemo">예시 데이터 넣기</button><button class="btn sm ghost" id="eClear">전체 삭제</button></div>
+    </div>
+  </section>
+</div>
+
+<footer>AID-Q MVP 시연판 · 2026 동계 K-국방 보건의료 리더스캠프 6팀 슘페터 · 교육·시연용이며 실제 의료기기가 아닙니다.</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* ---------- 상태 ---------- */
+const S = {
+  power:false, voice:true, out:'bone', stealth:false,
+  site:null, fracture:null, step:-1, steps:[],
+  startAt:null, tqAt:null, speed:1, simOffset:0, lastTick:Date.now(),
+  log:[], press:100, temp:36.5, bleed:false, alerted:{}
+};
+
+/* ---------- 처치 단계 (MVP: 지혈대·압박붕대·부목·보온) ---------- */
+function buildSteps(){
+  const s = [
+    {t:'안전 확보', d:'주변 위협을 먼저 확인하세요. 안전하면 부상자 곁으로 이동해 출혈 부위를 찾으세요.'},
+    {t:'지혈대 감기', d:`${S.site} 상처보다 심장 쪽, 5에서 8센티미터 위에 지혈대를 감으세요. 관절 위는 피하세요.`},
+    {t:'밴드 당기기', d:'밴드 끝을 최대한 세게 당겨 손가락이 들어가지 않을 만큼 조이세요.'},
+    {t:'조임봉 돌리기', d:'조임봉을 돌려 출혈이 멈출 때까지 조이세요. 투명창을 보며 피가 더 번지지 않는지 확인하세요.'},
+    {t:'조임봉 고정', d:'조임봉을 클립에 고정하세요. 지금 시각을 체결 시각으로 자동 기록합니다.', onDone:lockTQ},
+    {t:'지혈 거즈·압박붕대', d:'상처에 지혈 거즈를 채우고 압박붕대로 감으세요. 붕대를 다시 풀지 말고 투명창으로 확인하세요.'},
+  ];
+  if (S.fracture) s.push({t:'부목 고정', d:'파우치의 부목을 꺼내 골절 부위 위아래 관절까지 고정하세요. 지혈대를 덮지 않도록 하세요.'});
+  s.push({t:'보온 및 후송 대기', d:'보온 덮개로 부상자를 감싸 체온을 지키세요. 이제부터 상태를 계속 감시하고, 이상이 생기면 바로 알려 드립니다.'});
+  return s;
+}
+
+/* ---------- 음성 ---------- */
+let speakingEl = null;
+function speak(text){
+  if (!S.voice || S.stealth || !('speechSynthesis' in window)) { vibrate(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='ko-KR'; u.rate=1.05; u.volume = S.out==='bone' ? 0.6 : 1;
+  u.onstart=()=>setWave(true); u.onend=()=>setWave(false); u.onerror=()=>setWave(false);
+  speechSynthesis.speak(u);
+}
+function setWave(on){ const w=$('#wave'); if(w) w.classList.toggle('on',on); }
+function vibrate(){ if (navigator.vibrate) navigator.vibrate([120,80,120]); }
+
+/* ---------- 기록 ---------- */
+function now(){ return new Date(Date.now()+S.simOffset); }
+function hhmm(d){ return d.toTimeString().slice(0,5); }
+function hhmmss(d){ return d.toTimeString().slice(0,8); }
+function addLog(text){
+  S.log.push({at:now(), text});
+  $('#log').innerHTML = S.log.slice().reverse().map(l=>`<div><time>${hhmmss(l.at)}</time><span>${l.text}</span></div>`).join('');
+  renderBrief();
+}
+
+/* ---------- 화면 ---------- */
+function render(){
+  const sc = $('#screen');
+  $('#chipPower').textContent = S.power ? '전원 ON · 작동 중' : '전원 OFF · 대기전력 0W';
+  $('#chipPower').classList.toggle('on', S.power);
+  $('#chipAudio').textContent = !S.voice||S.stealth ? '음성 OFF' : (S.out==='bone'?'골전도':'스피커');
+  $('#chipStealth').textContent = S.stealth ? '스텔스 ON' : '스텔스 OFF';
+  $('#chipStealth').classList.toggle('on', S.stealth);
+  $('#glow').classList.toggle('on', S.power && !S.stealth);
+  $('#led1').className = 'led' + (S.power?' g':'');
+  $('#led2').className = 'led' + (S.tqAt?' r':'');
+
+  if (!S.power){
+    sc.innerHTML = `<div class="off-screen">
+      <div class="note">평소에는 회로가 완전히 끊겨 있습니다.</div>
+      <button class="pin" id="pullPin">안전핀<br>뽑기</button>
+      <div class="note">핀을 뽑는 순간 바로 켜집니다.</div></div>`;
+    $('#pullPin').onclick = powerOn; return;
+  }
+  if (S.step === -1){
+    const sites=['왼팔','오른팔','왼다리','오른다리'];
+    sc.innerHTML = `<div class="step-no">시작</div>
+      <div class="step-title">출혈 부위를 고르세요</div>
+      <div class="opt-row">${sites.map(x=>`<button class="opt ${S.site===x?'sel':''}" data-site="${x}">${x}</button>`).join('')}</div>
+      <div class="step-desc">골절도 있나요?</div>
+      <div class="opt-row"><button class="opt ${S.fracture===true?'sel':''}" data-fx="1">예</button><button class="opt ${S.fracture===false?'sel':''}" data-fx="0">아니오 / 모름</button></div>
+      <div class="btns" style="margin-top:auto"><button class="btn primary" id="go" ${S.site&&S.fracture!==null?'':'disabled'}>처치 시작</button></div>`;
+    sc.querySelectorAll('[data-site]').forEach(b=>b.onclick=()=>{S.site=b.dataset.site;render();});
+    sc.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{S.fracture=b.dataset.fx==='1';render();});
+    $('#go').onclick = startGuide; return;
+  }
+  if (S.step >= S.steps.length){
+    sc.innerHTML = `<div class="step-no">처치 완료</div>
+      <div class="step-title">후송 대기 중</div>
+      <div class="step-desc">상태 감시를 계속합니다. 지혈대 체결 경과: <b id="scrTimer">-</b></div>
+      <div class="btns" style="margin-top:auto">
+        <button class="btn primary" data-goto="monitor">상태 보기</button>
+        <button class="btn" data-goto="brief">인계 브리핑</button></div>
+      <div class="btns"><button class="btn ghost sm" id="reset">새 환자로 초기화</button></div>`;
+    sc.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showTab(b.dataset.goto));
+    $('#reset').onclick = resetAll; return;
+  }
+  const st = S.steps[S.step], pct = Math.round(S.step/S.steps.length*100);
+  sc.innerHTML = `<div class="step-no">STEP ${S.step+1} / ${S.steps.length}</div>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="step-title">${st.t}</div>
+    <div class="step-desc">${st.d}</div>
+    <div class="btns">
+      <button class="btn primary" id="done">완료</button>
+      <button class="btn" id="again">다시 듣기</button>
+      ${S.step===3?'<button class="btn" id="still">피가 계속 나요</button>':''}
+    </div>
+    <div class="speaking"><span class="wave" id="wave"><i></i><i></i><i></i><i></i></span>${S.stealth||!S.voice?'음성 꺼짐 · 진동 안내':(S.out==='bone'?'골전도로 안내 중':'스피커로 안내 중')}</div>`;
+  $('#done').onclick = nextStep;
+  $('#again').onclick = ()=>speak(st.t+'. '+st.d);
+  if ($('#still')) $('#still').onclick = ()=>{
+    const m='조임봉을 반 바퀴 더 돌리세요. 그래도 피가 나면 첫 번째 지혈대 바로 위에 두 번째 지혈대를 감으세요.';
+    addLog('출혈 지속 보고 → 추가 조임 안내'); speak(m);
+    sc.querySelector('.step-desc').textContent = m;
+  };
+}
+
+function powerOn(){
+  S.power=true; S.startAt=now(); addLog('안전핀 제거 → 전원 ON');
+  speak('에이드큐가 켜졌습니다. 출혈 부위를 고르세요.'); render();
+}
+function startGuide(){
+  S.steps = buildSteps(); S.step = 0;
+  addLog(`부상 부위: ${S.site}${S.fracture?' (골절 동반)':''}`);
+  const st=S.steps[0]; speak(st.t+'. '+st.d); render();
+}
+function nextStep(){
+  const st=S.steps[S.step];
+  addLog(`${st.t} 완료`);
+  if (st.onDone) st.onDone();
+  S.step++;
+  if (S.step < S.steps.length){ const n=S.steps[S.step]; speak(n.t+'. '+n.d); }
+  else speak('처치가 끝났습니다. 상태 감시를 시작합니다.');
+  render();
+}
+function lockTQ(){ S.tqAt = now(); addLog(`지혈대 체결 시각 자동 기록: ${hhmm(S.tqAt)}`); }
+function resetAll(){
+  speechSynthesis && speechSynthesis.cancel();
+  Object.assign(S,{power:false,site:null,fracture:null,step:-1,steps:[],startAt:null,tqAt:null,simOffset:0,log:[],alerted:{}});
+  $('#log').innerHTML='<div class="note">기기를 켜면 처치 단계와 시각이 자동으로 기록됩니다.</div>';
+  render(); renderBrief(); tick();
+}
+
+/* ---------- 설정 토글 ---------- */
+$('#swVoice').onclick = e=>{ S.voice=!S.voice; e.currentTarget.classList.toggle('on',S.voice); if(!S.voice) speechSynthesis?.cancel(); render(); };
+$('#swStealth').onclick = e=>{ S.stealth=!S.stealth; e.currentTarget.classList.toggle('on',S.stealth); document.body.classList.toggle('stealth',S.stealth); if(S.stealth) speechSynthesis?.cancel(); addLog(S.stealth?'스텔스 모드 ON (무음·무광)':'스텔스 모드 OFF'); render(); };
+$$('[data-out]').forEach(b=>b.onclick=()=>{ S.out=b.dataset.out; $$('[data-out]').forEach(x=>x.classList.toggle('sel',x===b)); render(); });
+
+/* ---------- 탭 ---------- */
+function showTab(id){
+  $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  $$('.tab').forEach(t=>t.classList.toggle('active',t.id==='tab-'+id));
+}
+$$('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- 모니터링 ---------- */
+function fmtDur(ms){ const s=Math.max(0,Math.floor(ms/1000)); return [s/3600|0,(s%3600)/60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':'); }
+function tick(){
+  const t=Date.now(); S.simOffset += (t-S.lastTick)*(S.speed-1); S.lastTick=t;
+  if (S.tqAt){
+    const d = now()-S.tqAt;
+    $('#tqTimer').textContent = fmtDur(d);
+    $('#tqAt').textContent = `체결 시각 ${hhmm(S.tqAt)} (자동 기록)`;
+    const st=$('#scrTimer'); if(st) st.textContent=fmtDur(d);
+  } else { $('#tqTimer').textContent='--:--:--'; $('#tqAt').textContent='아직 체결 시각이 기록되지 않았습니다.'; }
+  checkAlerts();
+}
+setInterval(tick, 250);
+$('#speedBtn').onclick = e=>{ S.speed = S.speed===1?60:1; e.currentTarget.textContent='시연용 60배속: '+(S.speed>1?'ON':'OFF'); };
+
+$('#sPress').oninput = e=>{ S.press=+e.target.value; $('#vPress').textContent=S.press+'%'; };
+$('#sTemp').oninput = e=>{ S.temp=e.target.value/10; $('#vTemp').textContent=S.temp.toFixed(1)+'℃'; };
+$('#sBleed').onchange = e=>{ S.bleed=e.target.checked; };
+
+function checkAlerts(){
+  const on = S.power && S.tqAt;
+  $('#mPress').textContent = on ? S.press+'%' : '-';
+  $('#mTemp').textContent = on ? S.temp.toFixed(1)+'℃' : '-';
+  $('#mBleed').textContent = on ? (S.bleed?'감지됨':'없음') : '-';
+  if (!on){ $('#alerts').innerHTML='<div class="note">지혈대를 체결하면 감시가 시작됩니다. ① 처치 안내에서 기기를 켜고 단계를 진행해 보세요.</div>'; return; }
+  const list=[]; const elapsed=(now()-S.tqAt)/60000;
+  if (S.press<80 || S.bleed) list.push(['red','재출혈 위험', S.bleed?'확인창에 출혈 번짐이 감지됐습니다. 조임봉을 더 조이세요.':'압박이 약해졌습니다. 조임봉을 다시 조이세요.','rebleed','재출혈 위험. 조임봉을 다시 조이세요.']);
+  if (S.temp<35) list.push(['red','저체온 위험', `체온 ${S.temp.toFixed(1)}℃. 보온 덮개로 몸 전체를 감싸고 바닥 냉기를 막으세요.`,'hypo','저체온 위험. 보온 덮개로 감싸세요.']);
+  else if (S.temp<36) list.push(['warn','체온 하강 주의', `체온 ${S.temp.toFixed(1)}℃. 보온 상태를 확인하세요.`,'hypo1','체온이 떨어지고 있습니다.']);
+  if (elapsed>=120) list.push(['red','지혈대 장시간 체결', `체결 후 ${Math.floor(elapsed)}분 경과. 조직 손상 위험이 있으니 군의관 판단을 받으세요.`,'tq120','지혈대 체결 두 시간이 지났습니다. 군의관 판단이 필요합니다.']);
+  else if (elapsed>=60) list.push(['warn','후송 시간 확인', `체결 후 ${Math.floor(elapsed)}분 경과. 후송 일정을 확인하세요.`,'tq60','지혈대 체결 한 시간이 지났습니다.']);
+  list.forEach(a=>{ if(!S.alerted[a[3]]){ S.alerted[a[3]]=true; addLog('경고: '+a[1]); speak(a[4]); } });
+  ['rebleed','hypo','hypo1'].forEach(k=>{ if(!list.find(a=>a[3]===k)) delete S.alerted[k]; });
+  $('#led3').className = 'led' + (list.some(a=>a[0]==='red')?' r':'');
+  $('#alerts').innerHTML = list.length ? list.map(a=>`<div class="alert ${a[0]}"><span>${a[0]==='red'?'●':'!'}</span><div><b>${a[1]}</b>${a[2]}</div></div>`).join('')
+    : '<div class="alert ok"><span>✓</span><div><b>이상 징후 없음</b>센서 값이 정상 범위입니다.</div></div>';
+}
+
+/* ---------- 인계 브리핑 ---------- */
+function briefText(){
+  if (!S.power) return '아직 처치 기록이 없습니다.\n① 처치 안내에서 기기를 켜고 단계를 진행하면 인계 브리핑이 자동으로 만들어집니다.';
+  const done = S.log.filter(l=>l.text.endsWith('완료')).map(l=>`  - ${hhmm(l.at)} ${l.text.replace(' 완료','')}`).join('\n') || '  - (진행 중)';
+  const warns = S.log.filter(l=>l.text.startsWith('경고')).map(l=>`  - ${hhmm(l.at)} ${l.text.replace('경고: ','')}`).join('\n') || '  - 없음';
+  return `[M] 기전: 외상성 출혈${S.fracture?' + 골절':''}
+[I] 부상: ${S.site||'-'} 대량 출혈${S.fracture?', 개방성/폐쇄성 골절 의심':''}
+[S] 징후: 체온 ${S.temp.toFixed(1)}℃ · 압박 ${S.press}% · 출혈 ${S.bleed?'번짐 감지':'안정'}
+[T] 처치:
+${done}
+  · 지혈대 체결 시각 ${S.tqAt?hhmm(S.tqAt)+' (경과 '+fmtDur(now()-S.tqAt)+')':'미체결'}
+
+경고 이력:
+${warns}`;
+}
+function renderBrief(){ $('#briefText').textContent = briefText(); }
+$('#readBrief').onclick = ()=>speak(briefText().replace(/\[(.)\]/g,'').replace(/·/g,','));
+$('#copyBrief').onclick = ()=>{ navigator.clipboard?.writeText(briefText()); $('#copyBrief').textContent='복사됨'; setTimeout(()=>$('#copyBrief').textContent='복사',1200); };
+
+/* ---------- 검증 실험 ---------- */
+let sw={run:false,start:0,acc:0,id:null};
+function swShow(){ const ms=sw.acc+(sw.run?Date.now()-sw.start:0); const s=ms/1000; $('#swDisplay').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(1).padStart(4,'0'); return s; }
+$('#swStart').onclick=()=>{
+  if(!sw.run){ sw.run=true; sw.start=Date.now(); sw.id=setInterval(swShow,100); $('#swStart').textContent='멈춤'; }
+  else { sw.acc+=Date.now()-sw.start; sw.run=false; clearInterval(sw.id); $('#swStart').textContent='시작'; $('#eT').value=swShow().toFixed(1); }
+};
+$('#swReset').onclick=()=>{ clearInterval(sw.id); sw={run:false,start:0,acc:0,id:null}; $('#swStart').textContent='시작'; swShow(); };
+
+const KEY='aidq_exp_v1';
+let E = JSON.parse(localStorage.getItem(KEY)||'{}'); // {p:{A:{t,e},B:{t,e}}}
+function saveE(){ localStorage.setItem(KEY,JSON.stringify(E)); renderE(); }
+$('#eAdd').onclick=()=>{
+  const p=+$('#eP').value, m=$('#eM').value, t=+$('#eT').value, e=+$('#eE').value||0;
+  if(!p||!t){ alert('참가자 번호와 시간을 넣어 주세요.'); return; }
+  E[p]=E[p]||{}; E[p][m]={t,e}; saveE(); $('#eT').value=''; $('#eE').value=0;
+  if(m==='A') $('#eM').value='B'; else { $('#eM').value='A'; $('#eP').value=p+1; }
+};
+function renderE(){
+  const ps=Object.keys(E).map(Number).sort((a,b)=>a-b);
+  $('#eTable').innerHTML = ps.map(p=>{ const a=E[p].A,b=E[p].B; const r=a&&b?(1-b.t/a.t)*100:null;
+    return `<tr><td>${p}</td><td>${a?a.t+'초':'-'}</td><td>${a?a.e:'-'}</td><td>${b?b.t+'초':'-'}</td><td>${b?b.e:'-'}</td>
+    <td class="${r===null?'':r>=30?'pass':'fail'}">${r===null?'-':r.toFixed(0)+'%'}</td><td><button class="btn sm ghost" data-del="${p}">삭제</button></td></tr>`; }).join('')
+    || '<tr><td colspan="7" class="note">아직 기록이 없습니다.</td></tr>';
+  $$('[data-del]').forEach(b=>b.onclick=()=>{ delete E[b.dataset.del]; saveE(); });
+  const pairs=ps.filter(p=>E[p].A&&E[p].B).map(p=>E[p]);
+  const avg=(arr)=>arr.reduce((s,x)=>s+x,0)/arr.length;
+  if(!pairs.length){ ['#rA','#rB','#rR','#rN','#rE','#rV'].forEach(s=>$(s).textContent='-'); return; }
+  const aT=avg(pairs.map(x=>x.A.t)), bT=avg(pairs.map(x=>x.B.t)), red=(1-bT/aT)*100;
+  const n30=pairs.filter(x=>(1-x.B.t/x.A.t)>=.3).length;
+  const need=Math.ceil(pairs.length*0.8);
+  $('#rA').textContent=aT.toFixed(1)+'초'; $('#rB').textContent=bT.toFixed(1)+'초';
+  $('#rR').textContent=red.toFixed(0)+'%'; $('#rR').className=red>=30?'pass':'fail';
+  $('#rN').textContent=`${n30} / ${pairs.length}명`;
+  $('#rE').textContent=`${avg(pairs.map(x=>x.A.e)).toFixed(1)} → ${avg(pairs.map(x=>x.B.e)).toFixed(1)}`;
+  const ok = red>=30 && n30>=need && pairs.length>=10;
+  $('#rV').innerHTML = pairs.length<10 ? `<span class="note">${pairs.length}/10명</span>` : (ok?'<span class="pass">맞다</span>':'<span class="fail">아니다</span>');
+}
+$('#eCsv').onclick=()=>{
+  const rows=[['참가자','A_시간','A_오류','B_시간','B_오류','단축률(%)']];
+  Object.keys(E).map(Number).sort((a,b)=>a-b).forEach(p=>{const a=E[p].A||{},b=E[p].B||{};rows.push([p,a.t??'',a.e??'',b.t??'',b.e??'',a.t&&b.t?((1-b.t/a.t)*100).toFixed(1):''])});
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
+  const l=document.createElement('a'); l.href=URL.createObjectURL(blob); l.download='AID-Q_검증실험.csv'; l.click();
+};
+$('#eDemo').onclick=()=>{
+  if(Object.keys(E).length && !confirm('지금 기록을 예시 데이터로 바꿀까요?')) return;
+  E={}; const A=[142,128,155,137,160,149,133,171,126,145], B=[88,82,101,90,97,112,85,104,80,93];
+  A.forEach((t,i)=>E[i+1]={A:{t,e:[2,1,3,2,2,1,2,3,1,2][i]},B:{t:B[i],e:[0,0,1,0,1,0,0,1,0,0][i]}}); saveE();
+};
+$('#eClear').onclick=()=>{ if(confirm('실험 기록을 모두 지울까요?')){ E={}; saveE(); } };
+
+/* ---------- 시작 ---------- */
+render(); renderBrief(); renderE();
+</script>
+</body>
+</html>
